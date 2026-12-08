@@ -6,7 +6,8 @@ Todos os usuários de exemplo usam a senha "link12345". Não use em produção.
 from django.core.management.base import BaseCommand
 from rolepermissions.roles import assign_role
 
-from link_app.models import CustomUser, Demanda, Projeto, Relatorio
+from link_app.models import (Avaliacao, CustomUser, Demanda, Depoimento, Doacao, HoraVoluntaria,
+                             Projeto, Relatorio, Voluntariado)
 
 SENHA = "link12345"
 
@@ -38,21 +39,49 @@ class Command(BaseCommand):
             ("Horta Comunitária Viva", "dono_horta", "meio_ambiente", "Recife",
              "Hortas em terrenos ociosos do bairro, com oficinas de plantio para crianças e famílias.",
              [("Mudas e sementes", "Doações de mudas de hortaliças e sementes."),
-              ("Voluntários aos sábados", "Ajuda no preparo da terra e nas oficinas.")]),
+              ("Voluntários aos sábados", "Ajuda no preparo da terra e nas oficinas.")],
+             dict(chave_pix="horta@exemplo.com", meta_doacao=2000, meta_voluntarios=10)),
             ("Biblioteca Ambulante", "dona_leitura", "educacao", "Olinda",
              "Carrinhos de livros que percorrem comunidades emprestando livros e promovendo rodas de leitura.",
-             [("Livros infantis", "Aceitamos livros em bom estado para crianças de 4 a 12 anos.")]),
+             [("Livros infantis", "Aceitamos livros em bom estado para crianças de 4 a 12 anos.")],
+             dict(meta_voluntarios=5)),
         ]
-        for nome, dono, area, cidade, descricao, demandas in projetos:
+        criados = {}
+        for nome, dono, area, cidade, descricao, demandas, extra in projetos:
             p, criado = Projeto.objects.get_or_create(nome=nome, defaults=dict(
                 dono=usuarios[dono], area_atuacao=area, cidade=cidade, descricao=descricao,
                 contato_email=f"contato@{dono}.exemplo.com", contato_telefone="(81) 90000-0000",
-                redes_sociais=f"@{dono}", aprovado=True))
+                redes_sociais=f"@{dono}", aprovado=True, **extra))
+            for campo, valor in extra.items():  # atualiza metas/Pix também em bancos já populados
+                setattr(p, campo, valor)
+            p.save()
+            criados[nome] = p
             if criado:
                 for titulo, desc in demandas:
                     Demanda.objects.create(projeto=p, nome=titulo, descricao=desc, contato=p.contato_email)
                 Relatorio.objects.create(projeto=p, titulo="Relatório do 1º semestre",
                                          descricao="Resumo das atividades, número de pessoas atendidas e próximos passos.")
+
+        horta = criados["Horta Comunitária Viva"]
+        v, novo = Voluntariado.objects.get_or_create(
+            voluntario=usuarios["voluntario"], projeto=horta,
+            defaults=dict(status="aprovado", mensagem="Adoro plantar e quero ajudar!"))
+        if novo:
+            HoraVoluntaria.objects.create(voluntariado=v, horas=4, descricao="Oficina de plantio")
+            HoraVoluntaria.objects.create(voluntariado=v, horas=3.5, descricao="Preparo dos canteiros")
+            Doacao.objects.create(doador=usuarios["voluntario"], projeto=horta, valor=50,
+                                  status="confirmada", mensagem="Boa sorte!")
+            Avaliacao.objects.create(projeto=horta, usuario=usuarios["voluntario"], nota=5,
+                                     comentario="Projeto muito bem organizado e acolhedor.")
+
+        # Depoimentos de EXEMPLO (para visualizar o layout). Em produção, cadastre depoimentos
+        # reais, com autorização das pessoas, pelo /admin/.
+        for nome, funcao, texto in [
+            ("Vera (exemplo)", "Voluntária na Horta Viva", "Encontrei no LINK um jeito simples de ajudar perto de casa."),
+            ("Davi (exemplo)", "Dono de projeto", "Em uma semana conseguimos novos voluntários e doações pelo Pix."),
+            ("Eduardo (exemplo)", "Embaixador", "Divulgar os projetos da minha cidade ficou muito mais fácil."),
+        ]:
+            Depoimento.objects.get_or_create(nome=nome, defaults=dict(funcao=funcao, texto=texto))
 
         self.stdout.write(self.style.SUCCESS(
             f"Pronto. Usuários de exemplo: {', '.join(u[0] for u in USUARIOS)} (senha: {SENHA})"))
