@@ -1,0 +1,29 @@
+/* Identidade visual do LINK Community (sobrescreve o tema do Bootstrap) */
+:root { --link-verde: #0f766e; --link-verde-escuro: #115e59; --link-claro: #f0fdfa; }
+
+body { background: #fff; color: #1f2937; }
+.navbar-link { background: var(--link-verde-escuro); }
+.navbar-brand strong { letter-spacing: .5px; }
+
+.btn-primary {
+  --bs-btn-bg: var(--link-verde); --bs-btn-border-color: var(--link-verde);
+  --bs-btn-hover-bg: var(--link-verde-escuro); --bs-btn-hover-border-color: var(--link-verde-escuro);
+  --bs-btn-active-bg: var(--link-verde-escuro); --bs-btn-active-border-color: var(--link-verde-escuro);
+  --bs-btn-disabled-bg: var(--link-verde); --bs-btn-disabled-border-color: var(--link-verde);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--link-verde); --bs-btn-border-color: var(--link-verde);
+  --bs-btn-hover-bg: var(--link-verde); --bs-btn-hover-border-color: var(--link-verde);
+  --bs-btn-active-bg: var(--link-verde-escuro); --bs-btn-active-border-color: var(--link-verde-escuro);
+}
+a { color: var(--link-verde); }
+a:hover { color: var(--link-verde-escuro); }
+
+.hero { background: linear-gradient(135deg, var(--link-verde-escuro), var(--link-verde)); color: #fff; padding: 5rem 0; }
+.hero .lead { max-width: 40rem; }
+.stat { font-size: 2.2rem; font-weight: 700; color: var(--link-verde); }
+.card-projeto { transition: transform .15s, box-shadow .15s; }
+.card-projeto:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.12); }
+.badge-area { background: var(--link-claro); color: var(--link-verde-escuro); }
+.site-footer { background: #111827; color: #d1d5db; }
+main { min-height: 60vh; }

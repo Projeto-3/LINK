@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block titulo %}{{ projeto.nome }} · LINK{% endblock %}
+{% block conteudo %}
+<div class="container py-5">
+    {% if not projeto.aprovado %}<div class="alert alert-warning">Este projeto ainda aguarda aprovação da gestão e não aparece para o público.</div>{% endif %}
+    <div class="row g-5">
+        <div class="col-lg-8">
+            <span class="badge badge-area mb-2">{{ projeto.get_area_atuacao_display }}</span>
+            <h1 class="h2">{{ projeto.nome }}</h1>
+            <p class="text-muted">📍 {{ projeto.cidade }} · Responsável: {{ projeto.dono.nome_completo }}</p>
+            <p style="white-space: pre-line">{{ projeto.descricao }}</p>
+
+            <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+                <h2 class="h4 mb-0">Demandas</h2>
+                {% if eh_dono %}<a class="btn btn-outline-primary btn-sm" href="{% url 'demanda_nova' projeto.pk %}">+ Nova demanda</a>{% endif %}
+            </div>
+            {% for d in demandas %}
+            <div class="border rounded p-3 mb-2"><strong>{{ d.nome }}</strong><p class="mb-1">{{ d.descricao }}</p><small class="text-muted">Contato: {{ d.contato }}</small></div>
+            {% empty %}<p class="text-muted">Nenhuma demanda aberta no momento.</p>{% endfor %}
+
+            <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+                <h2 class="h4 mb-0">Relatórios</h2>
+                {% if eh_dono %}<a class="btn btn-outline-primary btn-sm" href="{% url 'relatorio_novo' projeto.pk %}">+ Novo relatório</a>{% endif %}
+            </div>
+            {% for r in relatorios %}
+            <details class="border rounded p-3 mb-2"><summary><strong>{{ r.titulo }}</strong> <small class="text-muted">· {{ r.criado_em|date:"d/m/Y" }}</small></summary>
+                <p class="mt-2 mb-0" style="white-space: pre-line">{{ r.descricao }}</p></details>
+            {% empty %}<p class="text-muted">Ainda não há relatórios publicados.</p>{% endfor %}
+        </div>
+
+        <aside class="col-lg-4">
+            <div class="card shadow-sm mb-3"><div class="card-body">
+                <h2 class="h5">Participe</h2>
+                <p class="small text-muted mb-3">{{ total_voluntarios }} voluntário{{ total_voluntarios|pluralize }} · R$ {{ projeto.total_doado|floatformat:2 }} em doações</p>
+                {% if not user.is_authenticated %}
+                    <a class="btn btn-primary w-100" href="{% url 'login' %}?next={{ request.path }}">Entre para participar</a>
+                {% else %}
+                    {% if voluntariado %}<p class="mb-2">Sua candidatura: <strong>{{ voluntariado.get_status_display }}</strong></p>
+                    {% elif pode_voluntariar %}<a class="btn btn-primary w-100 mb-2" href="{% url 'voluntariar' projeto.pk %}">Quero ser voluntário</a>{% endif %}
+                    {% if pode_doar %}<a class="btn btn-outline-primary w-100" href="{% url 'doar' projeto.pk %}">Registrar uma doação</a>{% endif %}
+                {% endif %}
+            </div></div>
+            <div class="card shadow-sm mb-3"><div class="card-body">
+                <h2 class="h5">Contato</h2>
+                {% if user.is_authenticated %}
+                <p class="mb-1">✉️ {{ projeto.contato_email }}</p>
+                {% if projeto.contato_telefone %}<p class="mb-1">📞 {{ projeto.contato_telefone }}</p>{% endif %}
+                {% if projeto.redes_sociais %}<p class="mb-0">🔗 {{ projeto.redes_sociais }}</p>{% endif %}
+                {% else %}<p class="small text-muted mb-0">Entre na sua conta para ver os contatos do projeto.</p>{% endif %}
+            </div></div>
+            {% if eh_dono %}<a class="btn btn-outline-secondary w-100" href="{% url 'projeto_editar' projeto.pk %}">Editar projeto</a>{% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

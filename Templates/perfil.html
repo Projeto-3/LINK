@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Meu perfil · LINK{% endblock %}
+{% block conteudo %}
+<div class="container py-5" style="max-width: 680px">
+    <h1 class="h3 mb-1">Meu perfil</h1>
+    <p class="text-muted">Usuário: <strong>{{ user.username }}</strong> · Tipo: <strong>{{ user.get_tipo_display }}</strong></p>
+    <form method="post" novalidate>
+        {% include "_form.html" %}
+        <button class="btn btn-primary" type="submit">Salvar alterações</button>
+    </form>
+</div>
+{% endblock %}

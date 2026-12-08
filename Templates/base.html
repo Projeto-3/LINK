@@ -1,0 +1,63 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="LINK Community: conectando pessoas e projetos sociais.">
+    <title>{% block titulo %}LINK Community{% endblock %}</title>
+    <link href="{% static 'style.css' %}" rel="stylesheet">
+    <link href="{% static 'link.css' %}" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark navbar-link sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="{% url 'home' %}"><strong>LINK</strong> Community</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+                aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="menu">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="{% url 'projetos' %}">Projetos</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'embaixadores' %}">Embaixadores</a></li>
+            </ul>
+            <ul class="navbar-nav align-items-lg-center gap-lg-2">
+                {% if user.is_authenticated %}
+                <li class="nav-item"><a class="nav-link" href="{% url 'painel' %}">Meu painel</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'perfil' %}">{{ user.nome_completo }}</a></li>
+                <li class="nav-item">
+                    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+                        <button class="btn btn-outline-light btn-sm" type="submit">Sair</button>
+                    </form>
+                </li>
+                {% else %}
+                <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Entrar</a></li>
+                <li class="nav-item"><a class="btn btn-light btn-sm" href="{% url 'cadastro' %}">Cadastre-se</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main>
+    {% if messages %}
+    <div class="container mt-3">
+        {% for m in messages %}
+        <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+            {{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% block conteudo %}{% endblock %}
+</main>
+
+<footer class="site-footer py-4 mt-5">
+    <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
+        <span><strong>LINK Community</strong> · conectando pessoas e projetos sociais</span>
+        <span class="small">Projeto dos estudantes de Ciência da Computação do CESAR School, para os Caçadores de Bons Exemplos.</span>
+    </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

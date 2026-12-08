@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}Página não encontrada · LINK{% endblock %}
+{% block conteudo %}
+<div class="container py-5 text-center"><h1 class="display-5">Página não encontrada</h1>
+<p class="lead">O endereço que você tentou abrir não existe.</p><a class="btn btn-primary" href="{% url 'home' %}">Voltar ao início</a></div>
+{% endblock %}

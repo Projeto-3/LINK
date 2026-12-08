@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}Acesso negado · LINK{% endblock %}
+{% block conteudo %}
+<div class="container py-5 text-center"><h1 class="display-5">Acesso negado</h1>
+<p class="lead">Você não tem permissão para ver esta página.</p><a class="btn btn-primary" href="{% url 'home' %}">Voltar ao início</a></div>
+{% endblock %}

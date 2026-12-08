@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Embaixadores · LINK{% endblock %}
+{% block conteudo %}
+<div class="container py-5">
+    <h1 class="h3 mb-1">Embaixadores</h1>
+    <p class="text-muted mb-4">Pessoas que divulgam e aproximam projetos sociais em suas cidades.</p>
+    <form method="get" class="row g-2 mb-4" style="max-width: 480px">
+        <div class="col"><input class="form-control" name="cidade" value="{{ cidade }}" placeholder="Filtrar por cidade"></div>
+        <div class="col-auto"><button class="btn btn-primary">Filtrar</button></div>
+    </form>
+    <div class="row g-3">
+        {% for e in embaixadores %}
+        <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+            <h2 class="h6 mb-1">{{ e.nome_completo }}</h2><p class="text-muted small mb-0">📍 {{ e.cidade|default:"—" }}</p>
+        </div></div></div>
+        {% empty %}<p class="text-muted">Nenhum embaixador encontrado.</p>{% endfor %}
+    </div>
+</div>
+{% endblock %}

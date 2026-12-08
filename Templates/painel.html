@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}Meu painel · LINK{% endblock %}
+{% block conteudo %}
+<div class="container py-5">
+    <h1 class="h3">Olá, {{ user.first_name|default:user.username }}!</h1>
+    <p class="text-muted mb-4">Você está logado como <strong>{{ user.get_tipo_display }}</strong>.</p>
+
+    {% if projetos_pendentes %}
+    <h2 class="h5 mt-4">Projetos aguardando aprovação</h2>
+    <div class="list-group mb-4">
+        {% for p in projetos_pendentes %}
+        <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div><a href="{% url 'projeto_detalhe' p.pk %}"><strong>{{ p.nome }}</strong></a>
+                <div class="small text-muted">{{ p.cidade }} · por {{ p.dono.nome_completo }}</div></div>
+            <form method="post" action="{% url 'projeto_aprovar' p.pk %}">{% csrf_token %}
+                <input type="hidden" name="aprovar" value="1"><button class="btn btn-primary btn-sm">Aprovar</button></form>
+        </div>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if meus_projetos is not None %}{% if meus_projetos or pedidos %}
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-2"><h2 class="h5 mb-0">Meus projetos</h2>
+        <a class="btn btn-primary btn-sm" href="{% url 'projeto_novo' %}">+ Cadastrar projeto</a></div>
+    {% endif %}{% endif %}
+    {% if meus_projetos %}
+    <div class="list-group mb-4">
+        {% for p in meus_projetos %}
+        <a class="list-group-item list-group-item-action d-flex justify-content-between" href="{% url 'projeto_detalhe' p.pk %}">
+            <span>{{ p.nome }} {% if not p.aprovado %}<span class="badge text-bg-warning">aguardando aprovação</span>{% endif %}</span>
+            {% if p.pendentes %}<span class="badge text-bg-primary">{{ p.pendentes }} candidatura{{ p.pendentes|pluralize }}</span>{% endif %}
+        </a>{% endfor %}
+    </div>
+    {% elif meus_projetos is not None %}
+    <div class="alert alert-light border">Você ainda não cadastrou nenhum projeto. <a href="{% url 'projeto_novo' %}">Cadastre o primeiro</a>.</div>
+    {% endif %}
+
+    {% if pedidos %}
+    <h2 class="h5">Candidaturas de voluntários</h2>
+    <div class="list-group mb-4">
+        {% for v in pedidos %}
+        <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div><strong>{{ v.voluntario.nome_completo }}</strong> quer ajudar em <em>{{ v.projeto.nome }}</em>
+                {% if v.mensagem %}<div class="small text-muted">“{{ v.mensagem }}”</div>{% endif %}</div>
+            <div class="d-flex gap-2">
+                <form method="post" action="{% url 'voluntariado_decidir' v.pk 'aprovar' %}">{% csrf_token %}<button class="btn btn-primary btn-sm">Aprovar</button></form>
+                <form method="post" action="{% url 'voluntariado_decidir' v.pk 'recusar' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Recusar</button></form>
+            </div>
+        </div>{% endfor %}
+    </div>
+    {% endif %}
+
+    <h2 class="h5 mt-4">Minhas candidaturas</h2>
+    {% for v in meus_voluntariados %}
+    <p class="mb-1"><a href="{% url 'projeto_detalhe' v.projeto.pk %}">{{ v.projeto.nome }}</a> — {{ v.get_status_display }}</p>
+    {% empty %}<p class="text-muted">Você ainda não se candidatou a nenhum projeto. <a href="{% url 'projetos' %}">Veja os projetos</a>.</p>{% endfor %}
+
+    <h2 class="h5 mt-4">Minhas doações</h2>
+    {% for d in minhas_doacoes %}
+    <p class="mb-1">R$ {{ d.valor }} para <a href="{% url 'projeto_detalhe' d.projeto.pk %}">{{ d.projeto.nome }}</a> em {{ d.criado_em|date:"d/m/Y" }}</p>
+    {% empty %}<p class="text-muted">Nenhuma doação registrada.</p>{% endfor %}
+</div>
+{% endblock %}
