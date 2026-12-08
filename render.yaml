@@ -1,0 +1,35 @@
+# Blueprint do Render: cria o site e um banco PostgreSQL com um clique
+# (Render > New > Blueprint > selecionar este repositório).
+databases:
+  - name: link-db
+    plan: free
+    databaseName: link
+    user: link
+
+services:
+  - type: web
+    name: link-community
+    runtime: python
+    plan: free
+    buildCommand: ./build.sh
+    startCommand: cd link && gunicorn link.wsgi --workers 2 --access-logfile -
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: SITE_URL
+        sync: false        # preencha com a URL final, ex.: https://link-community.onrender.com
+      - key: DATABASE_URL
+        fromDatabase:
+          name: link-db
+          property: connectionString
+      # Opcionais (e-mail de verdade e monitoramento):
+      # EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL, SENTRY_DSN
