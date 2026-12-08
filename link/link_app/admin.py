@@ -2,16 +2,18 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from rolepermissions.roles import assign_role, clear_roles
 
-from .models import CustomUser, Demanda, Doacao, Projeto, Relatorio, Voluntariado
+from .models import (Avaliacao, CandidaturaEmbaixador, CustomUser, Demanda, Depoimento, Doacao,
+                     FotoProjeto, HoraVoluntaria, Notificacao, Projeto, Relatorio, Voluntariado)
 
 
 @admin.register(CustomUser)
 class CustomUserAdmin(UserAdmin):
-    list_display = ("username", "email", "first_name", "last_name", "tipo", "cidade", "is_staff")
-    list_filter = ("tipo", "is_staff", "is_active")
+    list_display = ("username", "email", "first_name", "last_name", "tipo", "cidade", "email_verificado", "is_staff")
+    list_filter = ("tipo", "is_staff", "is_active", "email_verificado")
     search_fields = ("username", "email", "first_name", "last_name", "cpf", "cnpj")
     fieldsets = UserAdmin.fieldsets + (
-        ("LINK", {"fields": ("tipo", "cpf", "cnpj", "cidade", "data_nascimento")}),
+        ("LINK", {"fields": ("tipo", "cpf", "cnpj", "cidade", "data_nascimento",
+                             "email_verificado", "aceitou_termos_em")}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         ("LINK", {"fields": ("email", "first_name", "last_name", "tipo")}),
@@ -29,13 +31,18 @@ class DemandaInline(admin.TabularInline):
     extra = 0
 
 
+class FotoInline(admin.TabularInline):
+    model = FotoProjeto
+    extra = 0
+
+
 @admin.register(Projeto)
 class ProjetoAdmin(admin.ModelAdmin):
     list_display = ("nome", "dono", "cidade", "area_atuacao", "aprovado", "criado_em")
     list_filter = ("aprovado", "area_atuacao", "cidade")
     search_fields = ("nome", "descricao", "dono__username")
     actions = ["aprovar", "desaprovar"]
-    inlines = [DemandaInline]
+    inlines = [DemandaInline, FotoInline]
 
     @admin.action(description="Aprovar projetos selecionados")
     def aprovar(self, request, queryset):
@@ -46,4 +53,22 @@ class ProjetoAdmin(admin.ModelAdmin):
         queryset.update(aprovado=False)
 
 
-admin.site.register([Demanda, Relatorio, Doacao, Voluntariado])
+@admin.register(Doacao)
+class DoacaoAdmin(admin.ModelAdmin):
+    list_display = ("projeto", "doador", "valor", "status", "criado_em")
+    list_filter = ("status",)
+
+
+@admin.register(Avaliacao)
+class AvaliacaoAdmin(admin.ModelAdmin):
+    list_display = ("projeto", "usuario", "nota", "visivel", "criado_em")
+    list_filter = ("visivel", "nota")
+
+
+@admin.register(Depoimento)
+class DepoimentoAdmin(admin.ModelAdmin):
+    list_display = ("nome", "funcao", "ativo")
+    list_filter = ("ativo",)
+
+
+admin.site.register([Demanda, Relatorio, Voluntariado, HoraVoluntaria, CandidaturaEmbaixador, Notificacao])
