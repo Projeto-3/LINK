@@ -1,8 +1,10 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
+from .cidades import coordenadas
 from .validations.cnpj import validar_cnpj
 from .validations.cpf import validar_cpf
 from .validations.nomeUsuario import validar_nome_usuario
@@ -39,6 +41,8 @@ class CustomUser(AbstractUser):
     data_nascimento = models.DateField("Data de nascimento", null=True, blank=True)
     tipo = models.CharField("Tipo de usuário", max_length=20, choices=TipoDoUsuario.choices,
                             default=TipoDoUsuario.VOLUNTARIO)
+    email_verificado = models.BooleanField(default=False)
+    aceitou_termos_em = models.DateTimeField("Aceitou os termos em", null=True, blank=True)
 
     class Meta:
         verbose_name = "usuário"
@@ -73,6 +77,16 @@ class Projeto(models.Model):
     contato_telefone = models.CharField("Telefone de contato", max_length=20, blank=True)
     contato_email = models.EmailField("E-mail de contato")
     redes_sociais = models.CharField("Redes sociais", max_length=100, blank=True)
+    logo = models.ImageField("Logo", upload_to="projetos/logos/", blank=True)
+    capa = models.ImageField("Foto de capa", upload_to="projetos/capas/", blank=True)
+    meta_doacao = models.DecimalField("Meta de arrecadação (R$)", max_digits=10, decimal_places=2,
+                                      null=True, blank=True, validators=[MinValueValidator(1)])
+    meta_voluntarios = models.PositiveIntegerField("Meta de voluntários", null=True, blank=True,
+                                                   validators=[MinValueValidator(1), MaxValueValidator(10000)])
+    chave_pix = models.CharField("Chave Pix", max_length=77, blank=True,
+                                 help_text="Opcional. Permite gerar QR Code Pix para doações.")
+    latitude = models.FloatField(null=True, blank=True, editable=False)
+    longitude = models.FloatField(null=True, blank=True, editable=False)
     aprovado = models.BooleanField("Aprovado pela gestão", default=False)
     criado_em = models.DateTimeField(auto_now_add=True)
 
@@ -82,21 +96,73 @@ class Projeto(models.Model):
     def __str__(self):
         return self.nome
 
+    def save(self, *args, **kwargs):
+        coord = coordenadas(self.cidade)
+        self.latitude, self.longitude = coord if coord else (None, None)
+        super().save(*args, **kwargs)
+
     @property
     def total_doado(self):
-        return self.doacoes.aggregate(total=models.Sum("valor"))["total"] or 0
+        """Soma apenas doações confirmadas pelo responsável."""
+        return self.doacoes.filter(status="confirmada").aggregate(
+            total=models.Sum("valor"))["total"] or 0
+
+    @property
+    def total_voluntarios_aprovados(self):
+        return self.voluntarios.filter(status="aprovado").count()
+
+    @property
+    def percentual_meta_doacao(self):
+        if not self.meta_doacao:
+            return None
+        return min(100, int(self.total_doado * 100 / self.meta_doacao))
+
+    @property
+    def percentual_meta_voluntarios(self):
+        if not self.meta_voluntarios:
+            return None
+        return min(100, int(self.total_voluntarios_aprovados * 100 / self.meta_voluntarios))
+
+    @property
+    def nota_media(self):
+        return self.avaliacoes.filter(visivel=True).aggregate(m=models.Avg("nota"))["m"]
+
+
+class FotoProjeto(models.Model):
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="fotos")
+    imagem = models.ImageField("Foto", upload_to="projetos/galeria/")
+    legenda = models.CharField("Legenda", max_length=120, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "foto do projeto"
+        verbose_name_plural = "fotos do projeto"
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"Foto de {self.projeto}"
 
 
 class Demanda(models.Model):
+    class Status(models.TextChoices):
+        ABERTA = "aberta", "Aberta"
+        ANDAMENTO = "andamento", "Em andamento"
+        ATENDIDA = "atendida", "Atendida"
+
     projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="demandas")
     nome = models.CharField("Título", max_length=50)
     descricao = models.TextField("Descrição", max_length=200)
     contato = models.CharField("Contato para esta demanda", max_length=50)
-    ativa = models.BooleanField(default=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ABERTA)
+    prazo = models.DateField("Prazo (opcional)", null=True, blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-criado_em"]
+        ordering = ["status", "prazo", "-criado_em"]
+
+    @property
+    def atrasada(self):
+        return bool(self.prazo and self.status != self.Status.ATENDIDA and self.prazo < timezone.localdate())
 
     def __str__(self):
         return f"{self.nome} ({self.projeto})"
@@ -116,12 +182,17 @@ class Relatorio(models.Model):
 
 
 class Doacao(models.Model):
+    class Status(models.TextChoices):
+        PENDENTE = "pendente", "Aguardando confirmação"
+        CONFIRMADA = "confirmada", "Confirmada"
+
     doador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
                                related_name="doacoes")
     projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="doacoes")
     valor = models.DecimalField("Valor (R$)", max_digits=10, decimal_places=2,
                                 validators=[MinValueValidator(1)])
     mensagem = models.CharField("Mensagem (opcional)", max_length=200, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDENTE)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -156,3 +227,96 @@ class Voluntariado(models.Model):
 
     def __str__(self):
         return f"{self.voluntario} → {self.projeto} ({self.get_status_display()})"
+
+
+class HoraVoluntaria(models.Model):
+    """Horas de trabalho registradas pelo dono do projeto para um voluntário aprovado."""
+
+    voluntariado = models.ForeignKey(Voluntariado, on_delete=models.CASCADE, related_name="horas")
+    horas = models.DecimalField("Horas", max_digits=4, decimal_places=1,
+                                validators=[MinValueValidator(0.5), MaxValueValidator(24)])
+    data = models.DateField("Data da atividade", default=timezone.localdate)
+    descricao = models.CharField("O que foi feito", max_length=150, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "hora voluntária"
+        verbose_name_plural = "horas voluntárias"
+        ordering = ["-data", "-criado_em"]
+
+    def __str__(self):
+        return f"{self.horas}h de {self.voluntariado.voluntario}"
+
+
+class CandidaturaEmbaixador(models.Model):
+    class Status(models.TextChoices):
+        PENDENTE = "pendente", "Pendente"
+        APROVADA = "aprovada", "Aprovada"
+        RECUSADA = "recusada", "Recusada"
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="candidaturas_embaixador")
+    mensagem = models.TextField("Por que você quer ser embaixador?", max_length=500)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDENTE)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "candidatura a embaixador"
+        verbose_name_plural = "candidaturas a embaixador"
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"{self.usuario} ({self.get_status_display()})"
+
+
+class Avaliacao(models.Model):
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="avaliacoes")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="avaliacoes")
+    nota = models.PositiveSmallIntegerField("Nota (1 a 5)",
+                                            validators=[MinValueValidator(1), MaxValueValidator(5)])
+    comentario = models.TextField("Comentário", max_length=500, blank=True)
+    visivel = models.BooleanField("Visível (moderação)", default=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "avaliação"
+        verbose_name_plural = "avaliações"
+        ordering = ["-criado_em"]
+        constraints = [models.UniqueConstraint(fields=["projeto", "usuario"], name="uma_avaliacao_por_usuario")]
+
+    def __str__(self):
+        return f"{self.nota}★ de {self.usuario} em {self.projeto}"
+
+
+class Notificacao(models.Model):
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="notificacoes")
+    texto = models.CharField(max_length=200)
+    url = models.CharField(max_length=200, blank=True)
+    lida = models.BooleanField(default=False)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "notificação"
+        verbose_name_plural = "notificações"
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"{self.usuario}: {self.texto}"
+
+
+class Depoimento(models.Model):
+    """Depoimentos exibidos na home. Cadastrados pela gestão no admin (com autorização da pessoa)."""
+
+    nome = models.CharField(max_length=60)
+    funcao = models.CharField("Quem é", max_length=80, help_text="Ex.: Voluntária na Horta Viva")
+    texto = models.TextField(max_length=300)
+    ativo = models.BooleanField(default=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"{self.nome}: {self.texto[:40]}"
