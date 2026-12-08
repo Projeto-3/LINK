@@ -1,0 +1,5 @@
+asgiref==3.13.0
+Django==6.1.4
+django-role-permissions==3.2.0
+sqlparse==0.6.1
+tzdata==2026.6

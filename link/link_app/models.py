@@ -1,92 +1,158 @@
-from django.db import models
-from enum import Enum
-from django.contrib.auth.models import User
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MinValueValidator
 from django.db import models
-from django.contrib.auth import get_user_model
-from django.contrib.auth.validators import UnicodeUsernameValidator
 
-class Usuario(models.Model):
-    nomeUsuario = models.CharField(max_length=50, null=False, blank=False) 
-    email = models.EmailField()
-    senha = models.CharField(max_Lenght = 30, null = False, blank = False)
-    CPF = models.CharField(max_length=11, null=False, primary_key=True)
-    CNPJ = models.CharField(max_length=11, null=False, primary_key=True)
-    cidade = models.CharField(max_length=50, null=False)
-    nascimentoData = models.DateField(max_length=10, null=False, blank=False)
-    #como puxar nivel de acesso?
-    tipoUsuario = models.IntegerField(max_length=1, null = False, blank=False)
+from .validations.cnpj import validar_cnpj
+from .validations.cpf import validar_cpf
+from .validations.nomeUsuario import validar_nome_usuario
 
-    def __str__(self):
-        return self.cpf
-    
-# Como criar os tipos de usuário utilizando "enum"
-class TipoDoUsuario(Enum):
-    usuarioComum = 1
-    voluntario = 2
-    embaixador = 3
-    donoDeProjeto = 4
-    Gerente = 5
-    
 
-class Projeto(models.Model):
-    nomeProjeto = models.CharField(max_length=100, null=False, blank=False)
-    responsavel = models.CharField(max_length=50, null=False, blank=False)
-    descricao = models.TextField(max_length=1000, null=False, blank=False)
-    contatoTelefone = models.CharField(max_length=14, null=False, blank=False)
-    contatoEmail = models.EmailField()
-    contatoRedeSociais = models.CharField(max_length=50, null=False, blank=False)
-    demanda = models.TextField(max_length=1000, null=False, blank=False)
-    idProjeto = models.CharField(primary_key=True)
+class TipoDoUsuario(models.TextChoices):
+    """Tipos de usuário. O valor é também o nome do papel (role) em link/roles.py."""
 
-    def __str__(self):
-        return self.idProjeto
+    VOLUNTARIO = "voluntario", "Voluntário"
+    EMBAIXADOR = "embaixador", "Embaixador"
+    DONO_DE_PROJETO = "dono_de_projeto", "Dono de projeto"
+    GERENTE_DE_PROJETO = "gerente_de_projeto", "Gerente"
 
-class Doacao(models.Model):
-    nomeDoador = models.ForeignKey(Usuario.nomeUsuario,on_delete=models.DO_NOTHING) # Ver qual é o melhor modo de deleção
-    valorDoado = models.FloatField(max_length=50, null=False, blank=False)
-    momentoDoacao = models.DateTimeField()
-    idDoacao = models.CharField(primary_key=True)
-
-    def __str__(self):
-        return self.idDoacao
-
-class Demanda(models.Model):
-    idProjetoDemanda = models.ForeignKey(Projeto.idProjeto, on_delete=models.DO_NOTHING) # Ver qual é o melhor modo de deleção
-    idDemanda = models.CharField(primary_key=True)
-    nomeDemanda = models.CharField(max_length=50, null=False, blank=False)
-    descricaoDemanda = models.TextField(max_length=200, null=False, blank=False)
-    contatoDemanda = models.CharField(max_length=50, null=False, blank=False)
-
-    def __str__(self):
-        return self.idProjetoDemanda
-    
-class Relatorio(models.Model):
-    idRelatorio = models.CharField(primary_key=True)
-    idProjetoRelatorio = models.ForeignKey(Projeto.idProjeto, on_delete=models.DO_NOTHING) # Ver qual é o melhor modo de deleção
-    titulo = models.CharField(max_length=50, null=False, blank=False)
-    descricao = models.TextField(max_length=15000, null=False, blank=False)
-    dataRelatorio = models.DateTimeField()
-
-    def __str__(self):
-        return self.idProjetoRelatorio
-
-User = get_user_model
 
 class CustomUser(AbstractUser):
-    username_validator = UnicodeUsernameValidator()
+    """Usuário do LINK. A senha é guardada com hash pelo próprio Django."""
 
     username = models.CharField(
-        "Username",
-        max_length = 150,
-        unique = True,
-        help_text = ("Required. 150 characters or fewer. Letters, and digits only."),
-        # customize the above string as you want
-        validators = [username_validator],
-        error_messages = {
-            'unique': ("A user with that username already exists."),
-        },
+        "Nome de usuário",
+        max_length=30,
+        unique=True,
+        validators=[validar_nome_usuario],
+        error_messages={"unique": "Já existe um usuário com esse nome."},
     )
-    email = models.EmailField(max_length=254, blank=False, unique = True)
-    first_name = models.CharField(max_length = 30, blank = False)
-    last_name = models.CharField(max_length = 50, blank = False)
+    email = models.EmailField("E-mail", unique=True,
+                              error_messages={"unique": "Já existe uma conta com esse e-mail."})
+    first_name = models.CharField("Nome", max_length=30)
+    last_name = models.CharField("Sobrenome", max_length=50)
+    cpf = models.CharField("CPF", max_length=11, unique=True, null=True, blank=True,
+                           validators=[validar_cpf])
+    cnpj = models.CharField("CNPJ", max_length=14, unique=True, null=True, blank=True,
+                            validators=[validar_cnpj])
+    cidade = models.CharField("Cidade", max_length=50, blank=True)
+    data_nascimento = models.DateField("Data de nascimento", null=True, blank=True)
+    tipo = models.CharField("Tipo de usuário", max_length=20, choices=TipoDoUsuario.choices,
+                            default=TipoDoUsuario.VOLUNTARIO)
+
+    class Meta:
+        verbose_name = "usuário"
+        verbose_name_plural = "usuários"
+
+    @property
+    def nome_completo(self):
+        return self.get_full_name() or self.username
+
+    def __str__(self):
+        return self.nome_completo
+
+
+class AreaDeAtuacao(models.TextChoices):
+    EDUCACAO = "educacao", "Educação"
+    SAUDE = "saude", "Saúde"
+    MEIO_AMBIENTE = "meio_ambiente", "Meio ambiente"
+    CULTURA = "cultura", "Cultura"
+    ASSISTENCIA = "assistencia_social", "Assistência social"
+    ESPORTE = "esporte", "Esporte e lazer"
+    OUTROS = "outros", "Outros"
+
+
+class Projeto(models.Model):
+    nome = models.CharField("Nome do projeto", max_length=100)
+    dono = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="projetos", verbose_name="Responsável")
+    descricao = models.TextField("Descrição", max_length=1000)
+    area_atuacao = models.CharField("Área de atuação", max_length=20,
+                                    choices=AreaDeAtuacao.choices, default=AreaDeAtuacao.OUTROS)
+    cidade = models.CharField("Cidade", max_length=50)
+    contato_telefone = models.CharField("Telefone de contato", max_length=20, blank=True)
+    contato_email = models.EmailField("E-mail de contato")
+    redes_sociais = models.CharField("Redes sociais", max_length=100, blank=True)
+    aprovado = models.BooleanField("Aprovado pela gestão", default=False)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return self.nome
+
+    @property
+    def total_doado(self):
+        return self.doacoes.aggregate(total=models.Sum("valor"))["total"] or 0
+
+
+class Demanda(models.Model):
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="demandas")
+    nome = models.CharField("Título", max_length=50)
+    descricao = models.TextField("Descrição", max_length=200)
+    contato = models.CharField("Contato para esta demanda", max_length=50)
+    ativa = models.BooleanField(default=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"{self.nome} ({self.projeto})"
+
+
+class Relatorio(models.Model):
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="relatorios")
+    titulo = models.CharField("Título", max_length=50)
+    descricao = models.TextField("Relatório", max_length=15000)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"{self.titulo} ({self.projeto})"
+
+
+class Doacao(models.Model):
+    doador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                               related_name="doacoes")
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="doacoes")
+    valor = models.DecimalField("Valor (R$)", max_digits=10, decimal_places=2,
+                                validators=[MinValueValidator(1)])
+    mensagem = models.CharField("Mensagem (opcional)", max_length=200, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "doação"
+        verbose_name_plural = "doações"
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"R$ {self.valor} de {self.doador} para {self.projeto}"
+
+
+class Voluntariado(models.Model):
+    class Status(models.TextChoices):
+        PENDENTE = "pendente", "Pendente"
+        APROVADO = "aprovado", "Aprovado"
+        RECUSADO = "recusado", "Recusado"
+
+    voluntario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                   related_name="voluntariados")
+    projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="voluntarios")
+    mensagem = models.CharField("Conte por que quer ajudar", max_length=300, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDENTE)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "voluntariado"
+        verbose_name_plural = "voluntariados"
+        ordering = ["-criado_em"]
+        constraints = [
+            models.UniqueConstraint(fields=["voluntario", "projeto"], name="voluntario_unico_por_projeto")
+        ]
+
+    def __str__(self):
+        return f"{self.voluntario} → {self.projeto} ({self.get_status_display()})"
