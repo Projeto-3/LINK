@@ -1,26 +1,16 @@
-from django.contrib.auth.forms import UserCreationForm, UserChangeForm
-from models import Usuario
+"""Validação do nome de usuário: sem caracteres especiais."""
+import re
 
-class CustomUserCreationForm(UserCreationForm):
-    class Meta(UserCreationForm.Meta):
-        model = Usuario
-        fields = ('nome do usuário')
+from django.core.exceptions import ValidationError
 
-    def clean(self):
-        cleaned_data = super(CustomUserCreationForm, self).clean()
-        Usuario.nomeUsuario = cleaned_data.get('nome de usuário')
-        if ('@', '.', '-', '+') in Usuario.nomeUsuario:
-            self.add_error('nome de usuário', 'Os símbolos @/./-/+ não são permitidos.')
-        return cleaned_data
+PADRAO = re.compile(r"^\w{3,30}$")
 
-# caso o usuario queira mudar o usuário
-class CustomUserChangeForm(UserChangeForm):
-    class Meta(UserChangeForm.Meta):
-        fields = ('nome de usuario')
 
-    def clean(self):
-        cleaned_data = super(CustomUserChangeForm, self).clean()
-        username = cleaned_data.get('nome de usuario')
-        if ('@', '.', '-', '+') in username:
-            self.add_error('username', 'Symbols @/./-/+ are not allowed in username.')
-        return cleaned_data
+def validar_nome_usuario(valor):
+    """Aceita letras, números e _ (3 a 30 caracteres). Rejeita @ . - + e espaços."""
+    if not PADRAO.match(valor or ""):
+        raise ValidationError(
+            "Use de 3 a 30 caracteres: apenas letras, números e _ "
+            "(os símbolos @ . - + e espaços não são permitidos).",
+            code="usuario_invalido",
+        )

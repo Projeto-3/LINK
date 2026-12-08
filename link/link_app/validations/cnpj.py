@@ -1,45 +1,34 @@
-from .. import calculation as calc
-from .. import compatible as compat
+"""Validação de CNPJ (algoritmo oficial dos dois dígitos verificadores)."""
+import re
+
+from django.core.exceptions import ValidationError
+
+PESOS_1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+PESOS_2 = [6] + PESOS_1
 
 
-@compat.check_special_characters
-def validate(cnpj_number):
-    """This function validates a CNPJ number.
+def limpar(valor):
+    """Remove pontuação e devolve só os dígitos."""
+    return re.sub(r"[.\-/\s]", "", valor or "")
 
-    This function uses calculation package to calculate both digits
-    and then validates the number.
 
-    :param cnpj_number: a CNPJ number to be validated.  Only numbers.
-    :type cnpj_number: string
-    :return: Bool -- True for a valid number, False otherwise.
+def _digito(base, pesos):
+    soma = sum(int(n) * p for n, p in zip(base, pesos))
+    resto = soma % 11
+    return str(0 if resto < 2 else 11 - resto)
 
-    """
 
-    _cnpj = compat.clear_punctuation(cnpj_number)
-
-    if len(_cnpj) != 14 or len(set(_cnpj)) == 1:
+def validate(cnpj):
+    """Retorna True se o CNPJ for válido, False caso contrário."""
+    cnpj = limpar(cnpj)
+    if not cnpj.isdigit() or len(cnpj) != 14 or len(set(cnpj)) == 1:
         return False
-
-    first_part = _cnpj[:12]
-    second_part = _cnpj[:13]
-    first_digit = _cnpj[12]
-    second_digit = _cnpj[13]
-
-    if first_digit == calc.calculate_first_digit(
-        first_part
-    ) and second_digit == calc.calculate_second_digit(second_part):
-        return True
-    
-def check_special_characters(func):
-    def wrapper(document):
-        not_digit = [i for i in clear_punctuation(document) if not i.isdigit()]
-        return False if not_digit else func(document)
-
-    return wrapper
+    primeiro = _digito(cnpj[:12], PESOS_1)
+    segundo = _digito(cnpj[:12] + primeiro, PESOS_2)
+    return cnpj[12:] == primeiro + segundo
 
 
-def clear_punctuation(document):
-    """Remove from document all pontuation signals."""
-    return document.translate(str.maketrans({".": None, "-": None, "/": None}))
-
-    return False
+def validar_cnpj(valor):
+    """Validator do Django: levanta ValidationError se o CNPJ for inválido."""
+    if not validate(valor):
+        raise ValidationError("CNPJ inválido.", code="cnpj_invalido")
