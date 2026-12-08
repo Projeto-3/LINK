@@ -1,10 +1,33 @@
-/* Identidade visual do LINK Community (sobrescreve o tema do Bootstrap) */
-:root { --link-verde: #0f766e; --link-verde-escuro: #115e59; --link-claro: #f0fdfa; }
+/* Identidade visual do LINK Community (sobre o Bootstrap 5.3) */
+:root {
+  --link-verde: #0f766e; --link-verde-escuro: #115e59; --link-verde-claro: #5eead4;
+  --link-claro: #f0fdfa; --link-borda: #e2e8f0;
+  --bs-font-sans-serif: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bs-link-color-rgb: 15, 118, 110; --bs-link-hover-color-rgb: 17, 94, 89;
+}
+[data-bs-theme="dark"] {
+  --link-claro: #0f2a29; --link-borda: #334155;
+  --bs-body-bg: #0b1220; --bs-body-color: #e2e8f0; --bs-secondary-bg: #131c2e; --bs-tertiary-bg: #101a2b;
+  --bs-border-color: #263247;
+  --bs-link-color-rgb: 94, 234, 212; --bs-link-hover-color-rgb: 153, 246, 228;
+}
+h1, h2, h3, .display-4, .display-5, .brand-fonte { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; letter-spacing: -.01em; }
+body { -webkit-font-smoothing: antialiased; }
 
-body { background: #fff; color: #1f2937; }
+/* acessibilidade */
+.skip-link { position: absolute; left: -999px; top: .5rem; z-index: 2000; background: #fff; color: #000; padding: .6rem 1rem; border-radius: .5rem; }
+.skip-link:focus { left: .5rem; }
+:focus-visible { outline: 3px solid var(--link-verde-claro); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* navegação */
 .navbar-link { background: var(--link-verde-escuro); }
-.navbar-brand strong { letter-spacing: .5px; }
+.navbar-link .navbar-brand img { height: 32px; width: 32px; }
+.navbar-link .nav-link.active { color: #fff; font-weight: 600; box-shadow: inset 0 -2px 0 var(--link-verde-claro); }
+.sino { position: relative; }
+.sino .badge { position: absolute; top: 2px; right: -4px; font-size: .62rem; }
 
+/* botões */
 .btn-primary {
   --bs-btn-bg: var(--link-verde); --bs-btn-border-color: var(--link-verde);
   --bs-btn-hover-bg: var(--link-verde-escuro); --bs-btn-hover-border-color: var(--link-verde-escuro);
@@ -13,17 +36,43 @@ body { background: #fff; color: #1f2937; }
 }
 .btn-outline-primary {
   --bs-btn-color: var(--link-verde); --bs-btn-border-color: var(--link-verde);
-  --bs-btn-hover-bg: var(--link-verde); --bs-btn-hover-border-color: var(--link-verde);
+  --bs-btn-hover-bg: var(--link-verde); --bs-btn-hover-border-color: var(--link-verde); --bs-btn-hover-color: #fff;
   --bs-btn-active-bg: var(--link-verde-escuro); --bs-btn-active-border-color: var(--link-verde-escuro);
 }
-a { color: var(--link-verde); }
-a:hover { color: var(--link-verde-escuro); }
+[data-bs-theme="dark"] .btn-outline-primary { --bs-btn-color: var(--link-verde-claro); --bs-btn-border-color: var(--link-verde-claro); --bs-btn-hover-bg: var(--link-verde-claro); --bs-btn-hover-color: #042f2e; }
 
-.hero { background: linear-gradient(135deg, var(--link-verde-escuro), var(--link-verde)); color: #fff; padding: 5rem 0; }
-.hero .lead { max-width: 40rem; }
-.stat { font-size: 2.2rem; font-weight: 700; color: var(--link-verde); }
-.card-projeto { transition: transform .15s, box-shadow .15s; }
-.card-projeto:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.12); }
-.badge-area { background: var(--link-claro); color: var(--link-verde-escuro); }
-.site-footer { background: #111827; color: #d1d5db; }
+/* home */
+.hero { position: relative; overflow: hidden; color: #fff; padding: 5rem 0 6rem;
+  background: radial-gradient(1200px 500px at 85% -10%, rgba(94,234,212,.35), transparent 60%),
+              linear-gradient(135deg, #0b3b38 0%, var(--link-verde-escuro) 45%, var(--link-verde) 100%); }
+.hero .lead { max-width: 38rem; opacity: .95; }
+.hero-arte { position: absolute; right: -40px; top: 10px; width: min(520px, 55vw); opacity: .9; pointer-events: none; }
+.selo-parceiro { display: inline-flex; gap: .5rem; align-items: center; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: .35rem .9rem; font-size: .85rem; backdrop-filter: blur(4px); }
+.stats-faixa { margin-top: -3rem; position: relative; z-index: 2; }
+.stats-faixa .card { border: 0; box-shadow: 0 .75rem 2rem rgba(15,23,42,.14); }
+.stat { font-size: 2.1rem; font-weight: 800; color: var(--link-verde); line-height: 1.1; }
+[data-bs-theme="dark"] .stat { color: var(--link-verde-claro); }
+.passo-num { width: 44px; height: 44px; border-radius: 50%; background: var(--link-verde); color: #fff; display: inline-grid; place-items: center; font-weight: 700; }
+
+/* cartões de projeto */
+.card-projeto { transition: transform .15s, box-shadow .15s; overflow: hidden; }
+.card-projeto:hover { transform: translateY(-4px); box-shadow: 0 .75rem 1.5rem rgba(0,0,0,.14); }
+.capa { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; background: var(--link-claro); }
+.capa-vazia { aspect-ratio: 16 / 9; display: grid; place-items: center; color: #fff; font-size: 2.6rem;
+  background: linear-gradient(135deg, var(--link-verde), var(--link-verde-escuro)); }
+.badge-area { background: var(--link-claro); color: var(--link-verde-escuro); font-weight: 600; }
+[data-bs-theme="dark"] .badge-area { color: var(--link-verde-claro); }
+.logo-projeto { width: 72px; height: 72px; object-fit: cover; border-radius: 16px; border: 3px solid var(--bs-body-bg); background: #fff; }
+.progress { height: .6rem; }
+.progress-bar { background: var(--link-verde); }
+.estrelas { color: #f59e0b; letter-spacing: 2px; }
+.galeria img { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; border-radius: .75rem; }
+.depoimento { border-left: 4px solid var(--link-verde); }
+.selo { text-align: center; padding: .9rem .5rem; border-radius: .9rem; border: 1px solid var(--bs-border-color); }
+.selo i { font-size: 1.8rem; color: var(--link-verde); }
+.selo.bloqueado { opacity: .4; filter: grayscale(1); }
+#mapa-projetos { height: 70vh; min-height: 420px; border-radius: 1rem; border: 1px solid var(--bs-border-color); }
+.qr-pix svg { width: min(260px, 100%); height: auto; background: #fff; padding: .5rem; border-radius: .75rem; }
+.site-footer { background: #0b1220; color: #cbd5e1; }
+.site-footer a { color: #99f6e4; }
 main { min-height: 60vh; }

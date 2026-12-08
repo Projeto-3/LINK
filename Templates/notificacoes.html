@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Notificações · LINK Community{% endblock %}
+{% block conteudo %}
+<div class="container py-5" style="max-width: 720px">
+    <h1 class="h3 mb-4">Notificações</h1>
+    <ul class="list-group">
+        {% for n in notificacoes %}
+        <li class="list-group-item d-flex justify-content-between gap-3 {% if not n.lida %}list-group-item-info{% endif %}">
+            <span>{% if n.url %}<a href="{{ n.url }}">{{ n.texto }}</a>{% else %}{{ n.texto }}{% endif %}</span>
+            <small class="text-body-secondary text-nowrap">{{ n.criado_em|date:"d/m H:i" }}</small>
+        </li>
+        {% empty %}<li class="list-group-item text-body-secondary">Nenhuma notificação por enquanto.</li>{% endfor %}
+    </ul>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Termos de Uso · LINK Community{% endblock %}
+{% block conteudo %}
+<div class="container py-5" style="max-width: 800px">
+    <h1 class="h2 mb-4">Termos de Uso</h1>
+    <p class="text-body-secondary">Última atualização: dezembro de 2026. Documento-base elaborado pela equipe do projeto; recomenda-se revisão jurídica.</p>
+    <h2 class="h5 mt-4">1. O que é o LINK</h2>
+    <p>Plataforma que conecta pessoas a projetos sociais. O LINK não é responsável pela execução dos projetos nem intermedia pagamentos: doações via Pix são feitas diretamente ao projeto.</p>
+    <h2 class="h5 mt-4">2. Sua conta</h2>
+    <p>Você deve informar dados verdadeiros e manter sua senha em sigilo. É preciso ter pelo menos 16 anos. Donos de projeto respondem pela veracidade das informações que publicam.</p>
+    <h2 class="h5 mt-4">3. Condutas não permitidas</h2>
+    <p>Publicar conteúdo falso, ofensivo ou ilegal; usar a plataforma para fraude; tentar acessar dados de outras pessoas. Projetos e avaliações podem ser retirados do ar pela gestão.</p>
+    <h2 class="h5 mt-4">4. Aprovação de projetos</h2>
+    <p>Todo projeto passa por análise da gestão antes de aparecer publicamente, e pode ser retirado a qualquer momento se violar estes termos.</p>
+    <h2 class="h5 mt-4">5. Doações</h2>
+    <p>Ao doar, você declara que o valor é seu e que a doação é voluntária. O responsável pelo projeto confirma o recebimento na plataforma. O LINK não garante reembolso.</p>
+    <h2 class="h5 mt-4">6. Alterações</h2>
+    <p>Estes termos podem mudar; avisaremos na plataforma. Veja também a <a href="{% url 'privacidade' %}">Política de Privacidade</a>.</p>
+</div>
+{% endblock %}

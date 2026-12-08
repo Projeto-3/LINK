@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block titulo %}{{ titulo }} · LINK{% endblock %}
+{% block titulo %}{{ titulo }} · LINK Community{% endblock %}
 {% block conteudo %}
 <div class="container py-5" style="max-width: 680px">
-    {% if voltar %}<a href="{% url 'projeto_detalhe' voltar.pk %}" class="small">← Voltar para {{ voltar.nome }}</a>{% endif %}
+    {% if voltar %}<a href="{% url 'projeto_detalhe' voltar.pk %}" class="small"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar para {{ voltar.nome }}</a>{% endif %}
     <h1 class="h3 my-3">{{ titulo }}</h1>
     {% if aviso %}<div class="alert alert-info">{{ aviso }}</div>{% endif %}
-    <form method="post" novalidate>
+    <form method="post" novalidate {% if multipart %}enctype="multipart/form-data"{% endif %}>
         {% include "_form.html" %}
         <button class="btn btn-primary" type="submit">{{ botao|default:"Salvar" }}</button>
     </form>

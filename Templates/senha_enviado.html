@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titulo %}Verifique seu e-mail · LINK Community{% endblock %}
+{% block conteudo %}
+<div class="container py-5 text-center" style="max-width: 520px"><h1 class="h3">Verifique seu e-mail</h1>
+<p class="text-body-secondary">Se o endereço informado estiver cadastrado, você receberá em instantes um link para criar uma nova senha. O link vale por 24 horas.</p>
+<a class="btn btn-primary" href="{% url 'login' %}">Voltar ao login</a></div>
+{% endblock %}

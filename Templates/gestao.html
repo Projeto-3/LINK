@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}Gestão · LINK Community{% endblock %}
+{% block conteudo %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h1 class="h2 mb-0">Painel da gestão</h1>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'exportar_csv' 'projetos' %}"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Projetos</a>
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'exportar_csv' 'doacoes' %}"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Doações</a>
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'exportar_csv' 'voluntarios' %}"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Voluntários</a>
+        </div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-2"><div class="card p-3 text-center"><div class="stat">{{ kpis.usuarios }}</div><small class="text-body-secondary">usuários</small></div></div>
+        <div class="col-6 col-md-2"><div class="card p-3 text-center"><div class="stat">{{ kpis.projetos }}</div><small class="text-body-secondary">projetos no ar</small></div></div>
+        <div class="col-6 col-md-2"><div class="card p-3 text-center"><div class="stat">{{ kpis.pendentes }}</div><small class="text-body-secondary">aguardando aprovação</small></div></div>
+        <div class="col-6 col-md-2"><div class="card p-3 text-center"><div class="stat">{{ kpis.voluntarios }}</div><small class="text-body-secondary">voluntários ativos</small></div></div>
+        <div class="col-6 col-md-2"><div class="card p-3 text-center"><div class="stat">{{ kpis.horas }}</div><small class="text-body-secondary">horas</small></div></div>
+        <div class="col-6 col-md-2"><div class="card p-3 text-center"><div class="stat">R$ {{ kpis.doado|floatformat:0 }}</div><small class="text-body-secondary">doado</small></div></div>
+    </div>
+    <div class="row g-4 mb-5">
+        <div class="col-lg-6"><div class="card p-3"><h2 class="h6">Doações confirmadas por mês (R$)</h2><canvas id="g-doacoes" height="180" role="img" aria-label="Gráfico de doações por mês"></canvas></div></div>
+        <div class="col-lg-3"><div class="card p-3"><h2 class="h6">Usuários por tipo</h2><canvas id="g-tipos" height="260" role="img" aria-label="Gráfico de usuários por tipo"></canvas></div></div>
+        <div class="col-lg-3"><div class="card p-3"><h2 class="h6">Projetos por cidade</h2><canvas id="g-cidades" height="260" role="img" aria-label="Gráfico de projetos por cidade"></canvas></div></div>
+    </div>
+
+    <h2 class="h5">Projetos aguardando aprovação</h2>
+    <div class="list-group mb-4">
+        {% for p in pendentes %}<div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div><a href="{% url 'projeto_detalhe' p.pk %}"><strong>{{ p.nome }}</strong></a> <span class="small text-body-secondary">{{ p.cidade }} · {{ p.dono.nome_completo }}</span></div>
+            <form method="post" action="{% url 'projeto_aprovar' p.pk %}">{% csrf_token %}<input type="hidden" name="aprovar" value="1"><button class="btn btn-primary btn-sm">Aprovar</button></form>
+        </div>{% empty %}<div class="list-group-item text-body-secondary">Nada pendente.</div>{% endfor %}
+    </div>
+
+    <h2 class="h5">Candidaturas a embaixador</h2>
+    <div class="list-group">
+        {% for c in candidaturas %}<div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div><strong>{{ c.usuario.nome_completo }}</strong> <span class="small text-body-secondary">({{ c.usuario.cidade|default:"sem cidade" }})</span><div class="small">“{{ c.mensagem }}”</div></div>
+            <div class="d-flex gap-2">
+                <form method="post" action="{% url 'candidatura_decidir' c.pk 'aprovar' %}">{% csrf_token %}<button class="btn btn-primary btn-sm">Aprovar</button></form>
+                <form method="post" action="{% url 'candidatura_decidir' c.pk 'recusar' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Recusar</button></form>
+            </div></div>{% empty %}<div class="list-group-item text-body-secondary">Nenhuma candidatura pendente.</div>{% endfor %}
+    </div>
+</div>
+{{ graficos|json_script:"dados-graficos" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var g = JSON.parse(document.getElementById('dados-graficos').textContent);
+  var cor = ['#0f766e', '#5eead4', '#f59e0b', '#6366f1', '#ef4444', '#14b8a6', '#a78bfa', '#94a3b8'];
+  new Chart(document.getElementById('g-doacoes'), { type: 'bar', data: { labels: Object.keys(g.doacoes_mes),
+    datasets: [{ label: 'R$', data: Object.values(g.doacoes_mes), backgroundColor: '#0f766e' }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+  new Chart(document.getElementById('g-tipos'), { type: 'doughnut', data: { labels: Object.keys(g.por_tipo),
+    datasets: [{ data: Object.values(g.por_tipo), backgroundColor: cor }] }, options: { plugins: { legend: { position: 'bottom' } } } });
+  new Chart(document.getElementById('g-cidades'), { type: 'bar', data: { labels: Object.keys(g.por_cidade),
+    datasets: [{ data: Object.values(g.por_cidade), backgroundColor: '#5eead4' }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
+})();
+</script>
+{% endblock %}

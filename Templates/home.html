@@ -1,48 +1,74 @@
 {% extends "base.html" %}
+{% load static %}
 {% block conteudo %}
 <section class="hero">
-    <div class="container">
-        <h1 class="display-4 fw-bold">Conecte-se a quem transforma a sua cidade.</h1>
-        <p class="lead my-4">O LINK Community aproxima pessoas e projetos sociais: encontre uma causa, ofereça seu tempo ou
-            sua ajuda e acompanhe o resultado de perto.</p>
-        <a href="{% url 'projetos' %}" class="btn btn-light btn-lg me-2">Ver projetos</a>
-        {% if not user.is_authenticated %}<a href="{% url 'cadastro' %}" class="btn btn-outline-light btn-lg">Quero participar</a>{% endif %}
+    <svg class="hero-arte d-none d-md-block" viewBox="0 0 520 380" aria-hidden="true" focusable="false">
+        <g stroke="#5eead4" stroke-width="2" opacity=".7" fill="none">
+            <path d="M60 300 L180 210 L300 250 L420 120 L480 200"/><path d="M180 210 L240 90 L420 120"/>
+            <path d="M300 250 L360 340 L480 200"/><path d="M60 300 L120 120 L240 90"/>
+        </g>
+        <g fill="#fff"><circle cx="60" cy="300" r="12"/><circle cx="180" cy="210" r="16"/><circle cx="300" cy="250" r="12"/>
+            <circle cx="420" cy="120" r="18"/><circle cx="480" cy="200" r="11"/><circle cx="240" cy="90" r="13"/>
+            <circle cx="120" cy="120" r="10"/><circle cx="360" cy="340" r="12"/></g>
+        <g fill="#5eead4"><circle cx="180" cy="210" r="7"/><circle cx="420" cy="120" r="8"/></g>
+    </svg>
+    <div class="container position-relative">
+        <span class="selo-parceiro mb-3"><i class="bi bi-patch-check" aria-hidden="true"></i> Em parceria com os Caçadores de Bons Exemplos</span>
+        <h1 class="display-4 fw-bold">Conecte-se a quem<br>transforma a sua cidade.</h1>
+        <p class="lead my-4">O LINK Community aproxima pessoas e projetos sociais: encontre uma causa, ofereça seu tempo ou sua ajuda e acompanhe o resultado de perto.</p>
+        <a href="{% url 'projetos' %}" class="btn btn-light btn-lg me-2 mb-2">Ver projetos</a>
+        <a href="{% url 'mapa' %}" class="btn btn-outline-light btn-lg mb-2"><i class="bi bi-map" aria-hidden="true"></i> Explorar no mapa</a>
     </div>
 </section>
 
-<section class="container py-5">
-    <div class="row text-center g-4">
-        <div class="col-md-4"><div class="stat">{{ total_projetos }}</div><div class="text-muted">projetos ativos</div></div>
-        <div class="col-md-4"><div class="stat">{{ total_voluntarios }}</div><div class="text-muted">voluntários cadastrados</div></div>
-        <div class="col-md-4"><div class="stat">R$ {{ total_doado|floatformat:2 }}</div><div class="text-muted">em doações registradas</div></div>
-    </div>
+<section class="container stats-faixa" aria-label="Números do LINK">
+    <div class="card"><div class="card-body py-4"><div class="row text-center g-3">
+        <div class="col-6 col-md-3"><div class="stat" data-contar="{{ total_projetos }}">{{ total_projetos }}</div><div class="text-body-secondary small">projetos ativos</div></div>
+        <div class="col-6 col-md-3"><div class="stat" data-contar="{{ total_voluntarios }}">{{ total_voluntarios }}</div><div class="text-body-secondary small">voluntários</div></div>
+        <div class="col-6 col-md-3"><div class="stat" data-contar="{{ total_horas }}">{{ total_horas }}</div><div class="text-body-secondary small">horas doadas</div></div>
+        <div class="col-6 col-md-3"><div class="stat" data-contar="{{ total_doado|floatformat:0 }}" data-prefixo="R$ ">R$ {{ total_doado|floatformat:0 }}</div><div class="text-body-secondary small">em doações confirmadas</div></div>
+    </div></div></div>
 </section>
 
-<section class="container py-4">
-    <h2 class="h3 mb-4">Como funciona</h2>
-    <div class="row g-4">
-        <div class="col-md-4"><h3 class="h5">1. Descubra</h3><p>Busque projetos por cidade, área de atuação ou palavra-chave e veja as demandas de cada um.</p></div>
-        <div class="col-md-4"><h3 class="h5">2. Participe</h3><p>Candidate-se como voluntário ou registre uma doação direto na página do projeto.</p></div>
-        <div class="col-md-4"><h3 class="h5">3. Acompanhe</h3><p>Leia os relatórios semestrais e veja o impacto real do que está sendo feito.</p></div>
+<section class="container py-5 mt-4">
+    <h2 class="h2 mb-4 text-center">Como funciona</h2>
+    <div class="row g-4 text-center">
+        <div class="col-md-4"><span class="passo-num mb-3">1</span><h3 class="h5">Descubra</h3><p class="text-body-secondary">Busque projetos por cidade, área ou palavra-chave, ou explore o mapa e veja as demandas de cada um.</p></div>
+        <div class="col-md-4"><span class="passo-num mb-3">2</span><h3 class="h5">Participe</h3><p class="text-body-secondary">Candidate-se como voluntário ou doe via Pix direto para o projeto, sem intermediários.</p></div>
+        <div class="col-md-4"><span class="passo-num mb-3">3</span><h3 class="h5">Acompanhe</h3><p class="text-body-secondary">Leia os relatórios, acumule horas, ganhe selos e receba seu certificado de voluntariado.</p></div>
     </div>
 </section>
 
 <section class="container py-4">
     <div class="d-flex justify-content-between align-items-end mb-3">
         <h2 class="h3 mb-0">Projetos em destaque</h2>
-        <a href="{% url 'projetos' %}">Ver todos →</a>
+        <a href="{% url 'projetos' %}">Ver todos <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
     </div>
     <div class="row g-4">
         {% for p in destaques %}{% include "_projeto_card.html" %}
-        {% empty %}<p class="text-muted">Ainda não há projetos aprovados. Seja o primeiro a <a href="{% url 'cadastro' %}">cadastrar o seu</a>!</p>
+        {% empty %}<p class="text-body-secondary">Ainda não há projetos aprovados. Seja o primeiro a <a href="{% url 'cadastro' %}">cadastrar o seu</a>!</p>
         {% endfor %}
     </div>
 </section>
 
+{% if depoimentos %}
 <section class="container py-5">
-    <div class="p-5 rounded-3 text-center" style="background: var(--link-claro)">
+    <h2 class="h3 mb-4">Quem já faz parte</h2>
+    <div class="row g-4">
+        {% for d in depoimentos %}
+        <div class="col-md-4"><figure class="depoimento card h-100 p-4 mb-0">
+            <blockquote class="mb-3">“{{ d.texto }}”</blockquote>
+            <figcaption class="small"><strong>{{ d.nome }}</strong><br><span class="text-body-secondary">{{ d.funcao }}</span></figcaption>
+        </figure></div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="container py-5">
+    <div class="p-5 rounded-4 text-center" style="background: var(--link-claro)">
         <h2 class="h3">Tem um projeto social?</h2>
-        <p class="mb-4">Cadastre-se como dono de projeto, divulgue suas demandas e encontre voluntários e apoiadores.</p>
+        <p class="mb-4">Cadastre-se como dono de projeto, divulgue suas demandas, receba Pix e encontre voluntários.{% if total_cidades %} Já estamos em {{ total_cidades }} cidade{{ total_cidades|pluralize }}.{% endif %}</p>
         <a href="{% url 'cadastro' %}" class="btn btn-primary btn-lg">Cadastrar meu projeto</a>
     </div>
 </section>

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titulo %}Esqueci minha senha · LINK Community{% endblock %}
+{% block conteudo %}
+<div class="container py-5" style="max-width: 480px"><h1 class="h3 mb-3">Esqueci minha senha</h1>
+<p class="text-body-secondary">Informe o e-mail da sua conta. Se ele estiver cadastrado, enviaremos um link para criar uma nova senha.</p><form method="post" novalidate>{% include "_form.html" %}<button class="btn btn-primary" type="submit">Enviar link</button></form>
+</div>
+{% endblock %}

@@ -1,54 +1,136 @@
 {% extends "base.html" %}
-{% block titulo %}{{ projeto.nome }} · LINK{% endblock %}
+{% block titulo %}{{ projeto.nome }} · LINK Community{% endblock %}
+{% block descricao %}{{ projeto.descricao|truncatechars:150 }}{% endblock %}
+{% block og %}
+<meta property="og:site_name" content="LINK Community">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ projeto.nome }}">
+<meta property="og:description" content="{{ projeto.descricao|truncatechars:150 }}">
+{% if projeto.capa %}<meta property="og:image" content="{{ SITE_URL }}{{ projeto.capa.url }}">{% endif %}
+<meta property="og:url" content="{{ SITE_URL }}{% url 'projeto_detalhe' projeto.pk %}">
+{% endblock %}
 {% block conteudo %}
-<div class="container py-5">
+<div class="container py-4">
     {% if not projeto.aprovado %}<div class="alert alert-warning">Este projeto ainda aguarda aprovação da gestão e não aparece para o público.</div>{% endif %}
+    {% if projeto.capa %}<img class="capa rounded-4 mb-4" src="{{ projeto.capa.url }}" alt="Foto de capa do projeto {{ projeto.nome }}" style="max-height: 380px">{% endif %}
     <div class="row g-5">
         <div class="col-lg-8">
-            <span class="badge badge-area mb-2">{{ projeto.get_area_atuacao_display }}</span>
-            <h1 class="h2">{{ projeto.nome }}</h1>
-            <p class="text-muted">📍 {{ projeto.cidade }} · Responsável: {{ projeto.dono.nome_completo }}</p>
+            <div class="d-flex gap-3 align-items-center mb-2">
+                {% if projeto.logo %}<img class="logo-projeto" src="{{ projeto.logo.url }}" alt="Logo de {{ projeto.nome }}">{% endif %}
+                <div>
+                    <span class="badge badge-area mb-1">{{ projeto.get_area_atuacao_display }}</span>
+                    <h1 class="h2 mb-0">{{ projeto.nome }}</h1>
+                </div>
+            </div>
+            <p class="text-body-secondary"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ projeto.cidade }} · Responsável: {{ projeto.dono.nome_completo }}
+                {% if nota_media %} · <span class="estrelas" aria-hidden="true">★</span> <span class="visually-hidden">Nota</span> {{ nota_media|floatformat:1 }}/5{% endif %}</p>
             <p style="white-space: pre-line">{{ projeto.descricao }}</p>
+
+            <div class="d-flex flex-wrap gap-2 mb-4" aria-label="Compartilhar">
+                <a class="btn btn-sm btn-outline-success" target="_blank" rel="noopener" href="https://wa.me/?text={{ projeto.nome|urlencode }}%20-%20{{ SITE_URL|urlencode }}{% url 'projeto_detalhe' projeto.pk %}"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+                <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u={{ SITE_URL|urlencode }}{% url 'projeto_detalhe' projeto.pk %}"><i class="bi bi-facebook" aria-hidden="true"></i> Facebook</a>
+                <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text={{ projeto.nome|urlencode }}&url={{ SITE_URL|urlencode }}{% url 'projeto_detalhe' projeto.pk %}"><i class="bi bi-twitter-x" aria-hidden="true"></i> Compartilhar</a>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-copiar="pagina"><i class="bi bi-link-45deg" aria-hidden="true"></i> Copiar link</button>
+            </div>
+
+            {% if fotos or eh_dono %}
+            <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+                <h2 class="h4 mb-0">Galeria</h2>
+                {% if eh_dono %}<a class="btn btn-outline-primary btn-sm" href="{% url 'foto_nova' projeto.pk %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar foto</a>{% endif %}
+            </div>
+            <div class="row g-3 galeria">
+                {% for f in fotos %}<figure class="col-6 col-md-4 mb-0">
+                    <img src="{{ f.imagem.url }}" alt="{{ f.legenda|default:'Foto do projeto' }}" loading="lazy">
+                    {% if f.legenda %}<figcaption class="small text-body-secondary">{{ f.legenda }}</figcaption>{% endif %}
+                    {% if eh_dono %}<form method="post" action="{% url 'foto_excluir' f.pk %}" class="mt-1">{% csrf_token %}<button class="btn btn-link btn-sm text-danger p-0">Remover</button></form>{% endif %}
+                </figure>{% empty %}<p class="text-body-secondary">Ainda não há fotos.</p>{% endfor %}
+            </div>
+            {% endif %}
 
             <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
                 <h2 class="h4 mb-0">Demandas</h2>
-                {% if eh_dono %}<a class="btn btn-outline-primary btn-sm" href="{% url 'demanda_nova' projeto.pk %}">+ Nova demanda</a>{% endif %}
+                {% if eh_dono %}<a class="btn btn-outline-primary btn-sm" href="{% url 'demanda_nova' projeto.pk %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nova demanda</a>{% endif %}
             </div>
             {% for d in demandas %}
-            <div class="border rounded p-3 mb-2"><strong>{{ d.nome }}</strong><p class="mb-1">{{ d.descricao }}</p><small class="text-muted">Contato: {{ d.contato }}</small></div>
-            {% empty %}<p class="text-muted">Nenhuma demanda aberta no momento.</p>{% endfor %}
+            <div class="border rounded-3 p-3 mb-2 {% if d.status == 'atendida' %}opacity-75{% endif %}">
+                <div class="d-flex justify-content-between gap-2 flex-wrap">
+                    <strong>{{ d.nome }}</strong>
+                    <span>
+                        <span class="badge {% if d.status == 'atendida' %}text-bg-success{% elif d.status == 'andamento' %}text-bg-info{% else %}text-bg-secondary{% endif %}">{{ d.get_status_display }}</span>
+                        {% if d.prazo %}<span class="badge {% if d.atrasada %}text-bg-danger{% else %}text-bg-light border{% endif %}"><i class="bi bi-calendar-event" aria-hidden="true"></i> até {{ d.prazo|date:"d/m/Y" }}{% if d.atrasada %} (atrasada){% endif %}</span>{% endif %}
+                    </span>
+                </div>
+                <p class="mb-1">{{ d.descricao }}</p>
+                <small class="text-body-secondary">Contato: {{ d.contato }}</small>
+                {% if eh_dono %} · <a class="small" href="{% url 'demanda_editar' d.pk %}">editar</a>{% endif %}
+            </div>
+            {% empty %}<p class="text-body-secondary">Nenhuma demanda no momento.</p>{% endfor %}
 
             <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
                 <h2 class="h4 mb-0">Relatórios</h2>
-                {% if eh_dono %}<a class="btn btn-outline-primary btn-sm" href="{% url 'relatorio_novo' projeto.pk %}">+ Novo relatório</a>{% endif %}
+                {% if eh_dono %}<a class="btn btn-outline-primary btn-sm" href="{% url 'relatorio_novo' projeto.pk %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Novo relatório</a>{% endif %}
             </div>
             {% for r in relatorios %}
-            <details class="border rounded p-3 mb-2"><summary><strong>{{ r.titulo }}</strong> <small class="text-muted">· {{ r.criado_em|date:"d/m/Y" }}</small></summary>
+            <details class="border rounded-3 p-3 mb-2"><summary><strong>{{ r.titulo }}</strong> <small class="text-body-secondary">· {{ r.criado_em|date:"d/m/Y" }}</small></summary>
                 <p class="mt-2 mb-0" style="white-space: pre-line">{{ r.descricao }}</p></details>
-            {% empty %}<p class="text-muted">Ainda não há relatórios publicados.</p>{% endfor %}
+            {% empty %}<p class="text-body-secondary">Ainda não há relatórios publicados.</p>{% endfor %}
+
+            {% if eh_dono and equipe %}
+            <h2 class="h4 mt-5 mb-3">Equipe de voluntários</h2>
+            <ul class="list-group">
+                {% for v in equipe %}<li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span>{{ v.voluntario.nome_completo }}</span>
+                    <span class="d-flex gap-2">
+                        <a class="btn btn-sm btn-outline-primary" href="{% url 'horas_registrar' v.pk %}"><i class="bi bi-clock" aria-hidden="true"></i> Registrar horas</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="{% url 'certificado' v.pk %}" target="_blank"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Certificado</a>
+                    </span></li>{% endfor %}
+            </ul>
+            {% endif %}
+
+            <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+                <h2 class="h4 mb-0">Avaliações</h2>
+                {% if pode_avaliar %}<a class="btn btn-outline-primary btn-sm" href="{% url 'avaliar' projeto.pk %}"><i class="bi bi-star" aria-hidden="true"></i> Avaliar</a>{% endif %}
+            </div>
+            {% for a in avaliacoes %}
+            <div class="border rounded-3 p-3 mb-2 {% if not a.visivel %}bg-body-secondary{% endif %}">
+                <span class="estrelas" aria-label="{{ a.nota }} de 5">{% for i in "12345"|make_list %}{% if forloop.counter <= a.nota %}★{% else %}☆{% endif %}{% endfor %}</span>
+                <strong class="ms-2">{{ a.usuario.nome_completo }}</strong> <small class="text-body-secondary">{{ a.criado_em|date:"d/m/Y" }}</small>
+                {% if a.comentario %}<p class="mb-1">{{ a.comentario }}</p>{% endif %}
+                {% if eh_gestor %}<form method="post" action="{% url 'avaliacao_moderar' a.pk %}">{% csrf_token %}<button class="btn btn-link btn-sm p-0">{% if a.visivel %}Ocultar{% else %}Reexibir (oculta){% endif %}</button></form>{% endif %}
+            </div>
+            {% empty %}<p class="text-body-secondary">Ainda não há avaliações. Só quem participou do projeto pode avaliar.</p>{% endfor %}
         </div>
 
         <aside class="col-lg-4">
             <div class="card shadow-sm mb-3"><div class="card-body">
                 <h2 class="h5">Participe</h2>
-                <p class="small text-muted mb-3">{{ total_voluntarios }} voluntário{{ total_voluntarios|pluralize }} · R$ {{ projeto.total_doado|floatformat:2 }} em doações</p>
+                <p class="small text-body-secondary mb-2">{{ total_voluntarios }} voluntário{{ total_voluntarios|pluralize }} · R$ {{ projeto.total_doado|floatformat:2 }} arrecadados</p>
+                {% if projeto.percentual_meta_doacao is not None %}
+                <div class="progress mb-1" role="progressbar" aria-label="Meta de arrecadação" aria-valuenow="{{ projeto.percentual_meta_doacao }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ projeto.percentual_meta_doacao }}%"></div></div>
+                <small class="text-body-secondary d-block mb-2">{{ projeto.percentual_meta_doacao }}% da meta de R$ {{ projeto.meta_doacao|floatformat:0 }}</small>
+                {% endif %}
+                {% if projeto.percentual_meta_voluntarios is not None %}
+                <div class="progress mb-1" role="progressbar" aria-label="Meta de voluntários" aria-valuenow="{{ projeto.percentual_meta_voluntarios }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ projeto.percentual_meta_voluntarios }}%"></div></div>
+                <small class="text-body-secondary d-block mb-3">{{ total_voluntarios }} de {{ projeto.meta_voluntarios }} voluntários</small>
+                {% endif %}
                 {% if not user.is_authenticated %}
                     <a class="btn btn-primary w-100" href="{% url 'login' %}?next={{ request.path }}">Entre para participar</a>
                 {% else %}
                     {% if voluntariado %}<p class="mb-2">Sua candidatura: <strong>{{ voluntariado.get_status_display }}</strong></p>
-                    {% elif pode_voluntariar %}<a class="btn btn-primary w-100 mb-2" href="{% url 'voluntariar' projeto.pk %}">Quero ser voluntário</a>{% endif %}
-                    {% if pode_doar %}<a class="btn btn-outline-primary w-100" href="{% url 'doar' projeto.pk %}">Registrar uma doação</a>{% endif %}
+                        {% if voluntariado.status == 'aprovado' %}<a class="btn btn-outline-secondary btn-sm w-100 mb-2" href="{% url 'certificado' voluntariado.pk %}" target="_blank"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Meu certificado</a>{% endif %}
+                    {% elif pode_voluntariar %}<a class="btn btn-primary w-100 mb-2" href="{% url 'voluntariar' projeto.pk %}"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i> Quero ser voluntário</a>{% endif %}
+                    {% if pode_doar %}<a class="btn btn-outline-primary w-100" href="{% url 'doar' projeto.pk %}"><i class="bi bi-heart" aria-hidden="true"></i> Doar{% if projeto.chave_pix %} via Pix{% endif %}</a>{% endif %}
                 {% endif %}
             </div></div>
             <div class="card shadow-sm mb-3"><div class="card-body">
                 <h2 class="h5">Contato</h2>
                 {% if user.is_authenticated %}
-                <p class="mb-1">✉️ {{ projeto.contato_email }}</p>
-                {% if projeto.contato_telefone %}<p class="mb-1">📞 {{ projeto.contato_telefone }}</p>{% endif %}
-                {% if projeto.redes_sociais %}<p class="mb-0">🔗 {{ projeto.redes_sociais }}</p>{% endif %}
-                {% else %}<p class="small text-muted mb-0">Entre na sua conta para ver os contatos do projeto.</p>{% endif %}
+                <p class="mb-1"><i class="bi bi-envelope" aria-hidden="true"></i> {{ projeto.contato_email }}</p>
+                {% if projeto.contato_telefone %}<p class="mb-1"><i class="bi bi-telephone" aria-hidden="true"></i> {{ projeto.contato_telefone }}</p>{% endif %}
+                {% if projeto.redes_sociais %}<p class="mb-0"><i class="bi bi-link-45deg" aria-hidden="true"></i> {{ projeto.redes_sociais }}</p>{% endif %}
+                {% else %}<p class="small text-body-secondary mb-0">Entre na sua conta para ver os contatos do projeto.</p>{% endif %}
             </div></div>
-            {% if eh_dono %}<a class="btn btn-outline-secondary w-100" href="{% url 'projeto_editar' projeto.pk %}">Editar projeto</a>{% endif %}
+            {% if eh_dono %}<a class="btn btn-outline-secondary w-100" href="{% url 'projeto_editar' projeto.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar projeto</a>{% endif %}
         </aside>
     </div>
 </div>

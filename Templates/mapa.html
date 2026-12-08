@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Mapa de projetos · LINK Community{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block conteudo %}
+<div class="container py-5">
+    <h1 class="h2 mb-1">Projetos no mapa</h1>
+    <p class="text-body-secondary">Clique em um pino para conhecer o projeto. Filtre por área de atuação:</p>
+    <div class="mb-3" id="filtros-area" role="group" aria-label="Filtrar por área">
+        <button type="button" class="btn btn-sm btn-primary me-1 mb-1" data-area="">Todas</button>
+        {% for valor, nome in areas %}<button type="button" class="btn btn-sm btn-outline-primary me-1 mb-1" data-area="{{ valor }}">{{ nome }}</button>{% endfor %}
+    </div>
+    <div id="mapa-projetos" role="region" aria-label="Mapa interativo dos projetos"></div>
+    <p class="small text-body-secondary mt-2" id="mapa-resumo"></p>
+    <noscript><p>O mapa precisa de JavaScript. Veja a <a href="{% url 'projetos' %}">lista de projetos</a>.</p></noscript>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var mapa = L.map('mapa-projetos').setView([-8.05, -34.9], 9);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(mapa);
+  var camada = L.layerGroup().addTo(mapa), dados = [], areaAtual = '';
+  function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+  function desenhar() {
+    camada.clearLayers();
+    var lista = dados.filter(function (p) { return !areaAtual || p.area === areaAtual; }), pts = [];
+    lista.forEach(function (p) {
+      // desloca levemente projetos da mesma cidade para que os pinos não se sobreponham
+      var lat = p.lat + ((p.id * 37) % 11 - 5) * 0.003, lng = p.lng + ((p.id * 53) % 11 - 5) * 0.003;
+      L.marker([lat, lng]).addTo(camada).bindPopup('<strong>' + esc(p.nome) + '</strong><br><small>' + esc(p.area_nome) +
+        ' · ' + esc(p.cidade) + '</small><p class="mb-1 mt-1">' + esc(p.resumo) + '…</p><a href="' + p.url + '">Conhecer o projeto</a>');
+      pts.push([lat, lng]);
+    });
+    document.getElementById('mapa-resumo').textContent = lista.length + ' projeto(s) no mapa.';
+    if (pts.length) mapa.fitBounds(pts, { padding: [40, 40], maxZoom: 12 });
+  }
+  fetch('{% url "mapa_dados" %}').then(function (r) { return r.json(); }).then(function (j) { dados = j.projetos; desenhar(); });
+  document.querySelectorAll('#filtros-area button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      areaAtual = b.getAttribute('data-area');
+      document.querySelectorAll('#filtros-area button').forEach(function (x) {
+        var ativo = x === b; x.classList.toggle('btn-primary', ativo); x.classList.toggle('btn-outline-primary', !ativo);
+      });
+      desenhar();
+    });
+  });
+})();
+</script>
+{% endblock %}

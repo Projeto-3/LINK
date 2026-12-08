@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Política de Privacidade · LINK Community{% endblock %}
+{% block conteudo %}
+<div class="container py-5" style="max-width: 800px">
+    <h1 class="h2 mb-4">Política de Privacidade</h1>
+    <p class="text-body-secondary">Última atualização: dezembro de 2026. Documento-base elaborado pela equipe do projeto; recomenda-se revisão jurídica antes do uso em larga escala.</p>
+    <h2 class="h5 mt-4">1. Quais dados coletamos</h2>
+    <p>Nome, sobrenome, nome de usuário, e-mail, CPF, CNPJ (opcional), cidade, data de nascimento e senha (armazenada somente com criptografia irreversível). Também registramos suas atividades na plataforma: candidaturas, horas de voluntariado, doações e avaliações.</p>
+    <h2 class="h5 mt-4">2. Para que usamos</h2>
+    <p>Para criar e proteger sua conta, conectar você a projetos sociais, emitir certificados, enviar avisos sobre suas atividades e gerar estatísticas gerais (sem identificar você). A base legal é a execução do serviço que você solicitou e o seu consentimento, dado no cadastro.</p>
+    <h2 class="h5 mt-4">3. Com quem compartilhamos</h2>
+    <p>Donos de projeto veem o nome e a mensagem de quem se candidata ou doa ao seu projeto. Dados de contato dos projetos só aparecem para usuários logados. Não vendemos dados pessoais. O mapa e a API pública não expõem dados pessoais.</p>
+    <h2 class="h5 mt-4">4. Seus direitos (LGPD, art. 18)</h2>
+    <p>Você pode confirmar a existência de tratamento, acessar, corrigir e exportar seus dados (<a href="{% url 'exportar_dados' %}">baixar meus dados</a>), e excluir sua conta a qualquer momento em <em>Perfil → Excluir minha conta</em>. Na exclusão, seus dados pessoais são removidos; registros de doações permanecem de forma anônima, para prestação de contas.</p>
+    <h2 class="h5 mt-4">5. Segurança</h2>
+    <p>Usamos senhas com hash, conexão segura (HTTPS), proteção contra tentativas repetidas de login e controle de acesso por tipo de usuário.</p>
+    <h2 class="h5 mt-4">6. Contato</h2>
+    <p>Dúvidas ou pedidos sobre seus dados: procure a equipe responsável pelo LINK Community pelos canais divulgados no repositório do projeto.</p>
+</div>
+{% endblock %}

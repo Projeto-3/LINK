@@ -1,0 +1,12 @@
+{% autoescape off %}Olá!
+
+Recebemos um pedido para criar uma nova senha no LINK Community. Use o link abaixo (vale por 24 horas):
+
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+Seu nome de usuário é: {{ user.get_username }}
+
+Se não foi você, ignore esta mensagem: sua senha continua a mesma.
+
+Equipe LINK Community
+{% endautoescape %}

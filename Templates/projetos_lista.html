@@ -1,22 +1,29 @@
 {% extends "base.html" %}
-{% block titulo %}Projetos · LINK{% endblock %}
+{% block titulo %}Projetos · LINK Community{% endblock %}
 {% block conteudo %}
 <div class="container py-5">
-    <h1 class="h3 mb-4">Projetos sociais</h1>
-    <form method="get" class="row g-2 mb-4">
-        <div class="col-md-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Buscar por nome ou descrição"></div>
-        <div class="col-md-3"><input class="form-control" name="cidade" value="{{ cidade }}" placeholder="Cidade"></div>
-        <div class="col-md-3">
-            <select class="form-select" name="area">
-                <option value="">Todas as áreas</option>
-                {% for valor, nome in areas %}<option value="{{ valor }}" {% if valor == area %}selected{% endif %}>{{ nome }}</option>{% endfor %}
-            </select>
-        </div>
+    <h1 class="h2 mb-4">Projetos sociais</h1>
+    <form method="get" class="row g-2 mb-4" role="search">
+        <div class="col-md-3"><label class="visually-hidden" for="q">Buscar</label><input id="q" class="form-control" name="q" value="{{ q }}" placeholder="Buscar por nome ou descrição"></div>
+        <div class="col-md-2"><label class="visually-hidden" for="cidade">Cidade</label><input id="cidade" class="form-control" name="cidade" value="{{ cidade }}" placeholder="Cidade"></div>
+        <div class="col-md-3"><label class="visually-hidden" for="area">Área</label>
+            <select id="area" class="form-select" name="area"><option value="">Todas as áreas</option>
+                {% for valor, nome in areas %}<option value="{{ valor }}" {% if valor == area %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
+        <div class="col-md-2"><label class="visually-hidden" for="ordem">Ordenar</label>
+            <select id="ordem" class="form-select" name="ordem">{% for valor, nome in ordenacoes %}<option value="{{ valor }}" {% if valor == ordem %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></div>
         <div class="col-md-2 d-grid"><button class="btn btn-primary" type="submit">Filtrar</button></div>
     </form>
+    <p class="text-body-secondary small">{{ pagina.paginator.count }} projeto{{ pagina.paginator.count|pluralize }} encontrado{{ pagina.paginator.count|pluralize }}.</p>
     <div class="row g-4">
-        {% for p in projetos %}{% include "_projeto_card.html" %}
-        {% empty %}<p class="text-muted">Nenhum projeto encontrado com esses filtros.</p>{% endfor %}
+        {% for p in pagina %}{% include "_projeto_card.html" %}
+        {% empty %}<p class="text-body-secondary">Nenhum projeto encontrado com esses filtros.</p>{% endfor %}
     </div>
+    {% if pagina.has_other_pages %}
+    <nav class="mt-4" aria-label="Paginação"><ul class="pagination justify-content-center">
+        {% if pagina.has_previous %}<li class="page-item"><a class="page-link" href="{% querystring pagina=pagina.previous_page_number %}">Anterior</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span></li>
+        {% if pagina.has_next %}<li class="page-item"><a class="page-link" href="{% querystring pagina=pagina.next_page_number %}">Próxima</a></li>{% endif %}
+    </ul></nav>
+    {% endif %}
 </div>
 {% endblock %}

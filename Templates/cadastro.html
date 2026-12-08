@@ -3,7 +3,7 @@
 {% block conteudo %}
 <div class="container py-5" style="max-width: 680px">
     <h1 class="h3 mb-1">Criar conta</h1>
-    <p class="text-muted mb-4">Já tem conta? <a href="{% url 'login' %}">Entre aqui</a>.</p>
+    <p class="text-body-secondary mb-4">Já tem conta? <a href="{% url 'login' %}">Entre aqui</a>.</p>
     <form method="post" novalidate>
         {% include "_form.html" %}
         <button class="btn btn-primary" type="submit">Criar conta</button>

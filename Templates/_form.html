@@ -1,5 +1,5 @@
 {% csrf_token %}
-{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+{% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 {% for campo in form %}
 <div class="mb-3">
     {% if campo.field.widget.input_type == 'checkbox' %}
@@ -9,6 +9,6 @@
     {{ campo }}
     {% endif %}
     {% if campo.help_text %}<div class="form-text">{{ campo.help_text|safe }}</div>{% endif %}
-    {% for erro in campo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+    {% for erro in campo.errors %}<div class="text-danger small" role="alert">{{ erro }}</div>{% endfor %}
 </div>
 {% endfor %}

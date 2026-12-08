@@ -1,12 +1,19 @@
 {% extends "base.html" %}
-{% block titulo %}Meu perfil · LINK{% endblock %}
+{% block titulo %}Meu perfil · LINK Community{% endblock %}
 {% block conteudo %}
 <div class="container py-5" style="max-width: 680px">
     <h1 class="h3 mb-1">Meu perfil</h1>
-    <p class="text-muted">Usuário: <strong>{{ user.username }}</strong> · Tipo: <strong>{{ user.get_tipo_display }}</strong></p>
+    <p class="text-body-secondary">Usuário: <strong>{{ user.username }}</strong> · Tipo: <strong>{{ user.get_tipo_display }}</strong></p>
     <form method="post" novalidate>
         {% include "_form.html" %}
         <button class="btn btn-primary" type="submit">Salvar alterações</button>
     </form>
+    <hr class="my-5">
+    <h2 class="h5">Conta e privacidade</h2>
+    <ul class="list-unstyled">
+        <li class="mb-1"><a href="{% url 'password_change' %}"><i class="bi bi-key" aria-hidden="true"></i> Alterar senha</a></li>
+        <li class="mb-1"><a href="{% url 'exportar_dados' %}"><i class="bi bi-download" aria-hidden="true"></i> Baixar meus dados (LGPD)</a></li>
+        {% if not user.is_superuser %}<li><a class="text-danger" href="{% url 'excluir_conta' %}"><i class="bi bi-trash" aria-hidden="true"></i> Excluir minha conta</a></li>{% endif %}
+    </ul>
 </div>
 {% endblock %}
