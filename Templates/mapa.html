@@ -19,8 +19,11 @@
 <script>
 (function () {
   var mapa = L.map('mapa-projetos').setView([-8.05, -34.9], 9);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18, attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  // Tiles do CARTO (dados do OpenStreetMap). O servidor tile.openstreetmap.org bloqueia apps que não
+  // seguem a política de uso; para tráfego alto em produção, use um provedor com chave (ex.: MapTiler).
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd', maxZoom: 19,
+    attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
   }).addTo(mapa);
   var camada = L.layerGroup().addTo(mapa), dados = [], areaAtual = '';
   function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
